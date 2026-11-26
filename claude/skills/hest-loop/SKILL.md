@@ -14,8 +14,9 @@ forenklet 21-11-2026: så få menneskelige stop som muligt, men intet når `main
 løkker bygger den samme feedback.
 
 **Faste regler**
-- **Et menneske merger altid.** Botten (`ferm-hest`) pusher grene og åbner PR'er, men merger
-  aldrig. Merge-løkken (`hestevagt-merge.sh`) merger ikke løkkens PR'er.
+- **Et menneske merger altid.** Botten (`ferm-hest`) pusher grene og åbner kladde-PR'er
+  (⚠️ ÅBENT, trin 4), men merger aldrig. Merge-løkken (`hestevagt-merge.sh`) må ikke merge
+  løkkens PR'er (⚠️ ÅBENT, trin 5).
 - **Intet bygges, der ikke består de fire spørgsmål.**
 - **Intet forsvinder i stilhed.** Et punkt uden svar venter på den ugentlige gennemgang.
 
@@ -25,7 +26,7 @@ løkker bygger den samme feedback.
 - Højst **3 PR'er venter pr. godkender**. Er loftet nået, bygges intet nyt til den person.
 
 ## 1 · Saml
-Ny feedback fra alle apps (`list_feedback`, fase *ny*) og sager, hvor afsenderen har svaret
+Ny feedback fra alle apps (`list_feedback` med `stage: "ny"`) og sager, hvor afsenderen har svaret
 (`afsenderHarSvaret: true`). «Ny» betyder kun, at ingen har koblet den — søg F-nummeret i
 sprint-punkterne, før noget oprettes. Læs `deliveredHint` på hver sag: står den, er sagens
 F-nummer allerede nævnt i et punkt i `test`/`shipped`.
@@ -98,14 +99,20 @@ recon → byg + `/run` → test i browser med skærmbilleder før/efter ved 1440
 > `ferm-hest` må oprette dem — ikke merge.
 
 ## ⏸ 5 · Merge — den faste godkendelse
-Kortet flytter til `klar_til_merge`. Godkenderen læser PR'en (resumé, før/efter, CI, hjælp) og
+Når CI er grøn, sættes kortet i **`venter_paa_dig`** med noten «merge?» og PR-linket — IKKE i
+`klar_til_merge`: på hestetavlen betyder den tilstand «grøn — merge uden at spørge», og det er
+præcis det, løkkens PR'er ikke må. Godkenderen læser PR'en (resumé, før/efter, CI, hjælp) og
 - **merger selv** på GitHub — det kan gøres fra telefonen — eller
 - skriver **ret: …** → tilbage til trin 4.
 
-En samling-PR godkendes samlet; kortet lister punkterne på den.
-> ⚠️ ÅBENT (Jakob): `main` kræver i dag 0 godkendelser (code owners kun på skema, workflows og
-> SQL). Skal «botten merger aldrig» håndhæves af GitHub (1 krævet godkendelse) eller af reglen
-> alene?
+Efter merge → kortet i `merget`. En samling-PR godkendes samlet; kortet lister punkterne på den.
+> ⚠️ ÅBENT (Jakob):
+> - Merge-løkken (`hestevagt-merge.sh`, på Jakobs laptop) skal springe løkkens PR'er over.
+>   Hvordan kendes de — en label, `ferm-hest` som forfatter, eller kortets tilstand?
+> - `main` kræver i dag 0 godkendelser (code owners kun på skema, workflows og SQL). Skal «et
+>   menneske merger altid» håndhæves af GitHub (1 krævet godkendelse) eller af reglen alene?
+> - Må R merge sit eget punkt, når R også bad om det (fx Franco på sine egne S-punkter), eller
+>   skal en anden godkende?
 
 ## 6 · Udgivelse
 Som i dag: prod i slottene via `udgiv.yml`, op til nyeste PR med `prod-ja` fra Jakob eller
@@ -113,7 +120,8 @@ Mads. DevHub har ingen slots: merge = prod.
 
 ## 7 · Luk og forfra
 Når health svarer den nye sha: S-punktet → `shipped`, afsenderen får et svar i klart sprog, og
-feedbacken lukkes. Kortet → `i_prod`. Derefter forfra fra trin 1.
+feedbacken lukkes. Kortet → `i_prod` med `prodDato` (`upsert_horse_cards` afviser `i_prod`
+uden). Derefter forfra fra trin 1.
 
 ## Senere — ikke nu
 Teams-beskeder · preview-sider (`dev-deploy`, ingen vellykket kørsel siden august — skærmbilleder
