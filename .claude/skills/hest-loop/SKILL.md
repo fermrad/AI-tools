@@ -27,12 +27,32 @@ løkker bygger den samme feedback.
 ## 1 · Saml
 Ny feedback fra alle apps (`list_feedback`, fase *ny*) og sager, hvor afsenderen har svaret
 (`afsenderHarSvaret: true`). «Ny» betyder kun, at ingen har koblet den — søg F-nummeret i
-sprint-punkterne, før noget oprettes.
+sprint-punkterne, før noget oprettes. Læs `deliveredHint` på hver sag: står den, er sagens
+F-nummer allerede nævnt i et punkt i `test`/`shipped`.
 
 ## 2 · Analysér — de fire spørgsmål
 Claude svarer selv og skriver svarene på punktet:
 1. **Findes det allerede?** I appen (søg i koden og hjælperegistrene) og i DevHub (punkter,
-   pakker, åbne PR'er).
+   pakker, åbne PR'er). **Tag stilling til hvert af DevHubs dublet-hints — et hint uden svar
+   betyder, at spørgsmål 1 ikke er besvaret, og så bygges der ikke:**
+   - `deliveredHint` på feedbacken (`list_feedback`/`get_feedback`).
+   - `warnings` fra `create_sprint_item`: «Ligner S-… (0,87) — <status>.» (indhold) og et
+     F-nummer, der allerede står i et andet leveret punkt (nummer). Opret derfor punktet som
+     `idea`, og læs svaret, FØR der bygges.
+   - «Dubletvagten kørte ikke …»: intet blev tjekket — søg selv (`list_sprint` på appen,
+     `get_sprint_item` på kandidaterne), før der bygges.
+
+   Åbn det andet punkt (`get_sprint_item`/`get_feedback`) og afgør:
+
+   | Hintet viser | Handling |
+   |---|---|
+   | samme arbejde, allerede leveret | **findes allerede**: svar afsenderen, hvor det findes; sæt det nye punkt til `dropped` med kommentaren «Dublet af S-…, leveret»; luk feedbacken |
+   | samme arbejde, stadig åbent | **dublet** — læg sammen: kobl feedbacken til det åbne punkt (`link_feedback_to_sprint`), sæt det nye punkt til `dropped` med «Lagt sammen med S-…» |
+   | ligner, men er ikke det samme | **afvis** hintet: kommentar på det nye punkt «Dubletvagten: ligner S-… (0,87) — ikke samme, fordi …», og fortsæt |
+
+   DevHub har ingen MCP-sletning af punkter med vilje: `dropped` + kommentar er sporet.
+   Nattens par på «Mulige dubletter» (`/dubletter`) kan ikke læses via MCP endnu; et menneske
+   bekræfter eller afviser dem dér. Et par, løkken støder på, nævnes i timevagtens oversigt.
 2. **Er det nødvendigt?** Hvem bad om det, hvor ofte, er det et ægte problem?
 3. **Hvilket problem løser det?** Citér feedbacken med F-numre.
 4. **Er det en god løsning?** Plus ét alternativ.
@@ -41,7 +61,7 @@ Claude svarer selv og skriver svarene på punktet:
 |---|---|
 | **byg** | skriv S-punktet (F → S → R → T), videre til 3 |
 | **findes allerede** | svar afsenderen, hvor det findes; luk feedbacken |
-| **dublet** | kobl til det eksisterende punkt |
+| **dublet** | læg sammen som i spørgsmål 1: kobl feedbacken til det eksisterende punkt, `dropped` + «Lagt sammen med S-…» på det nye |
 | **ikke nødvendigt** | parkér, grunden skrives på punktet |
 | **spørgsmål** | besvar (svar til afsender eller hjælpetekst). Afslører spørgsmålet en manglende funktion, behandles det som et ønske |
 | **stor idé** (nyt modul, roadmap-niveau) | foreslå en R-pakke; løkken bygger den ikke |
