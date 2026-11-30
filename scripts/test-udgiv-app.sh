@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prøve af udgiv-app.yml's logik (S-1633 «Udgivelse uden laptop: fælles
+# Prøve af udgiv-vaelg.yml's og udgiv-efter.yml's logik (S-1633 «Udgivelse uden laptop: fælles
 # workflow «udgiv-app.yml» i AI-tools med godkendelse via etiket»).
 #
 # 1. scripts/udgiv/test_udgiv.py skal være grøn mod den rigtige udgiv.py.
@@ -94,9 +94,26 @@ brud "(j) en datafil i et direkte push udgives" \
             return []' \
   test_j1_datafil_i_direkte_push
 
-W=.github/workflows/udgiv-app.yml
-if python3 -c "import yaml,sys; yaml.safe_load(open('$W'))" 2>/dev/null; then ok "$W er gyldig YAML"; else nej "$W er ikke gyldig YAML"; fi
-if grep -nE 'secrets\.' "$W" | grep -v 'secrets.GITHUB_TOKEN' | grep -q .; then nej "$W bruger andre hemmeligheder end GITHUB_TOKEN"; else ok "$W bruger kun GITHUB_TOKEN"; fi
-if grep -q 'write-all\|contents: write' "$W"; then nej "$W beder om skriveadgang til indhold"; else ok "$W har ingen contents: write"; fi
+for W in .github/workflows/udgiv-vaelg.yml .github/workflows/udgiv-efter.yml; do
+  if python3 -c "import yaml,sys; yaml.safe_load(open('$W'))" 2>/dev/null; then ok "$W er gyldig YAML"; else nej "$W er ikke gyldig YAML"; fi
+  if grep -nE 'secrets\.' "$W" | grep -v 'secrets.GITHUB_TOKEN' | grep -q .; then nej "$W bruger andre hemmeligheder end GITHUB_TOKEN"; else ok "$W bruger kun GITHUB_TOKEN"; fi
+  if grep -q 'write-all\|contents: write' "$W"; then nej "$W beder om skriveadgang til indhold"; else ok "$W har ingen contents: write"; fi
+done
+
+# Én fase pr. fil. GitHub prøver ved opstart, at kalderjobbet giver de
+# rettigheder, HVERT job i den kaldte fil beder om — også et, `if:` springer
+# over. To faser i én fil gav `startup_failure` ved hver planlagt kørsel
+# 19.–30.11-2026, fordi hvert kald kun gav sin egen fases rettigheder.
+if [ -e .github/workflows/udgiv-app.yml ]; then nej "udgiv-app.yml er tilbage — faserne skal bo i hver sin fil"; else ok "ingen samlet udgiv-app.yml"; fi
+for par in "udgiv-vaelg.yml vaelg" "udgiv-efter.yml efter"; do
+  set -- $par
+  if python3 -I - ".github/workflows/$1" "$2" <<'PY'
+import sys, yaml
+w = yaml.safe_load(open(sys.argv[1]))
+jobs = list((w.get("jobs") or {}).keys())
+sys.exit(0 if jobs == [sys.argv[2]] else f"{sys.argv[1]} har jobs {jobs}")
+PY
+  then ok "$1 har kun jobbet $2"; else nej "$1 skal have præcis ét job: $2"; fi
+done
 
 [ "$FEJL" = 0 ] && echo "ALLE OK" || { echo "NOGET FEJLEDE"; exit 1; }
