@@ -467,10 +467,33 @@ Fire tal, som er nemme at bytte om (de er alle `number`):
 
 ## Betjening
 
-- **Et snit, der er sat som standard, skal være synligt** — som en chip, man
-  kan se og slå fra, også når den er slukket. Og det står i ADRESSEN som en
-  værdi, ikke som et fravær: ellers findes der ingen adresse for den fulde
-  liste. Vælg helst standarden FRA og lad den være ét klik væk.
+- **Filterbjælken: én «Filtre»-knap, ét panel.** Rækken bærer kun søgning,
+  visningsskifter (segmenteret — et valg må ikke ligne et filter), «Filtre» med
+  antal aktive filtre, antal rækker og fladens egne knapper. Alle facetter,
+  hurtigvalg og perioder står i ét panel bag «Filtre», i navngivne grupper, med
+  «Nulstil filtre» og «Vis listen»; Escape/klik udenfor/Tab ud lukker, fokus
+  tilbage til knappen. Det aktive snit ses uden at åbne panelet: som tallet og
+  som piller under rækken, hver med ×. URL-kontrakten ændres ikke. Byg det
+  centralt i bjælke-komponenten, ikke pr. side.
+  - **Tallet tæller FILTRE, ikke værdier:** tre valgte projekter er ét filter,
+    en periode med to ender er ét.
+  - **Alt, der snævrer listen ind, står i panelet, tæller og ses som pille** —
+    også en flades egen parameter uden for filterkontrakten (et månedsinterval).
+    Et filter i rækken uden tal og pille er et snit, man ikke kan se.
+  - **En pille bærer et navn, et menneske kan læse** — aldrig det rå param-navn.
+  - **Klik udenfor lukker på `click`, ikke `mousedown`:** ligger panelet i
+    flowet (smal skærm), hopper indholdet op før knappen slippes, og klikket
+    rammer noget andet.
+  - **Panelet må ikke klippes** af en beholder med `overflow: hidden` — så
+    lægger det sig i flowet i stedet for at svæve.
+
+  *I project:* `FilterBar` i `src/components/ui-filter.tsx`, beslutningen i
+  `docs/ui-metode.md` §7 «Filterbjælkens form».
+- **Et snit, der er sat som standard, skal være synligt** — som tallet på
+  «Filtre» og en pille, man kan se og fjerne. Et snit, der IKKE er sat, ses i
+  panelet. Og det står i ADRESSEN som en værdi, ikke som et fravær: ellers
+  findes der ingen adresse for den fulde liste. Vælg helst standarden FRA og
+  lad den være ét klik væk.
 - **Et snit må ikke opstå EFTER hydrering.** En værdi fra browseren
   (`localStorage`) er en identitet eller en præference, ikke et filter: den må
   bestemme, hvad en chip PEGER på ("Mine" → `?ansvarlig=<id>`), men aldrig selv
@@ -804,6 +827,9 @@ ejerskab eller en adgangsakse i forbifarten.
       hydrering.
 - [ ] Hvert aktivt filter kan fjernes for sig; "Ryd filter" står også i
       tomtilstanden og lader sorteringen stå.
+- [ ] Filtrene står bag «Filtre» i ét panel; tallet tæller filtre, hvert sat
+      filter står som pille med et læsbart navn, og panelet klippes ikke af
+      sin beholder (set med en kort eller tom liste).
 - [ ] Facetter kan vælge "uden værdi", hvor attributten kan være tom.
 - [ ] Tastatur: fokus ind og ud af multivælgeren, `Escape` lukker og fortryder,
       gitteret er ét tab-stop, den sorterede kolonne bærer `aria-sort`.
