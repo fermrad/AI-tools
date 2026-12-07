@@ -481,9 +481,18 @@ Fire tal, som er nemme at bytte om (de er alle `number`):
     også en flades egen parameter uden for filterkontrakten (et månedsinterval).
     Et filter i rækken uden tal og pille er et snit, man ikke kan se.
   - **En pille bærer et navn, et menneske kan læse** — aldrig det rå param-navn.
+  - **Pillerne står ét sted:** under rækken. Panelet peger på dem («De valgte
+    filtre står som mærker under bjælken») og tegner dem ikke en gang til — så
+    skal hver bjælke også have dem.
+  - **«Hurtigvalg» er kun ja/nej-chips** — en facet, der kan bære præcis én
+    værdi («Skjul færdige»). Afgjort af spec'en, ikke af de data, der
+    tilfældigvis står der. En navnløs chiprække over en facet med flere værdier
+    får sin egen gruppe uden overskrift; giv en rigtig facet et navn.
   - **Klik udenfor lukker på `click`, ikke `mousedown`:** ligger panelet i
     flowet (smal skærm), hopper indholdet op før knappen slippes, og klikket
-    rammer noget andet.
+    rammer noget andet. **Det gælder også panelets `blur`:** Chrome og Edge
+    giver en knap fokus allerede ved `mousedown`, så en blur under et museklik
+    lukker ikke — klikket gør. Tab ud og Escape lukker som før.
   - **Panelet må ikke klippes** af en beholder med `overflow: hidden` — så
     lægger det sig i flowet i stedet for at svæve.
 
