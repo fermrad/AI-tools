@@ -1,29 +1,33 @@
 ---
 name: hest-loop
-description: Kør husets arbejdsløkke fra feedback til prod. Claude analyserer hvert punkt med fire spørgsmål og bygger; et menneske merger altid og spørges kun før bygningen, når punktet er risikabelt, stort, usikkert eller ønsket udefra. Brug når Claude skal arbejde løbende på DevHub-feedback (timevagten), eller når nogen beder om «kør løkken» / «næste runde».
+description: Kør husets arbejdsløkke fra feedback til prod. Claude analyserer hvert punkt med fire spørgsmål og bygger; et menneske merger altid (forfatteren på grøn CI, Jakob/Mads hvor CODEOWNERS eller devhub kræver det) og spørges kun før bygningen, når punktet er risikabelt, stort, usikkert eller ønsket udefra. Brug når Claude skal arbejde løbende på DevHub-feedback (timevagten), eller når nogen beder om «kør løkken» / «næste runde».
 ---
 
 # hest-loop — fra feedback til prod
 
-Timevagtens løkke (feedback → sprint → hesten → PR → merge → udgivelse) med **én fast menneskelig
-godkendelse: merge**. Claude tænker selv over hvert punkt (de fire spørgsmål i trin 2) og spørger
+Timevagtens løkke (feedback → sprint → hesten → PR → merge → staging → prod) med **ét fast
+menneskeligt stop: merge**. Claude tænker selv over hvert punkt (de fire spørgsmål i trin 2) og spørger
 kun før bygningen, når det er nødvendigt (trin 3). Aftalt af Franco og Jakob 19-11-2026,
-forenklet 21-11-2026: så få menneskelige stop som muligt, men intet når `main` uden et menneske.
+forenklet 21-11-2026, tilpasset husets nye udviklingsflow 09/10-12-2026 («Ferm dev and deploy
+process today»): merge = staging, prod er sin egen port.
 
 **Det er én løkke.** Timevagten følger denne skill. Start ikke en løkke ved siden af den — to
 løkker bygger den samme feedback.
 
 **Faste regler**
-- **Et menneske merger altid.** Botten (`ferm-hest`) pusher grene og åbner kladde-PR'er
-  (⚠️ ÅBENT, trin 4), men merger aldrig. Merge-løkken (`hestevagt-merge.sh`) må ikke merge
-  løkkens PR'er (⚠️ ÅBENT, trin 5).
+- **Et menneske merger altid** — hvem, står i trin 5. Botten (`ferm-hest`) pusher grene, men åbner
+  ikke PR'er og merger aldrig. Jakobs merge-løkke (`hestevagt-merge.sh`) er hans lokale opsætning
+  og merger kun PR'er, han selv har oprettet.
+- **Merge ≠ prod.** En merge går til staging (devhub: prod, indtil den er flyttet til
+  staging-først). Prod startes kun af Jakob eller Mads (`prod-startere.txt`).
 - **Intet bygges, der ikke består de fire spørgsmål.**
 - **Intet forsvinder i stilhed.** Et punkt uden svar venter på den ugentlige gennemgang.
 
 ## 0 · Før hver runde
 - Husets skills gælder i hvert trin (`repo-recon`, `hest-agent`, `new-pr`, `code-review`).
 - Mål hesten som i `hest-agent`. Ingen plads → trin 1–3 kører, intet bygges.
-- Højst **3 PR'er venter pr. godkender**. Er loftet nået, bygges intet nyt til den person.
+- Højst **2 kort venter på Jakob** i «Til godkendelse» (ét for UI og andet, ét for adgang/sikkerhed).
+  Samme sag = ét kort. Er loftet nået, lægges nyt arbejde som række på et af de to kort.
 
 ## 1 · Saml
 Ny feedback fra alle apps (`list_feedback` med `stage: "ny"`) og sager, hvor afsenderen har svaret
@@ -79,7 +83,8 @@ Så sættes et kort på hestetavlen i `venter_paa_dig` til godkenderen: de fire 
 der spørges, og `byg / ret / parkér / drop`. Et punkt, der bygges uden spørgsmål, får én linje i
 timevagtens oversigt: «bygget uden spørgsmål, fordi …», så en forkert vurdering kan ses.
 
-**Godkender** = punktets R, ellers pakkens A, ellers Jakob. DevHub-punkter → Jakob (merge = prod).
+**Godkender** = punktets R, ellers pakkens A, ellers Jakob. devhub-punkter → Jakob, så længe en
+devhub-merge er prod.
 Intet svar inden ugens tjek-ind → punktet kommer på listen til den ugentlige gennemgang
 (15 min, «beslut eller parkér»). Det parkeres aldrig i stilhed.
 
@@ -90,33 +95,40 @@ recon → byg + `/run` → test i browser med skærmbilleder før/efter ved 1440
 (`Set i browser:`) → hjælpen følger fladen (`Hjælp:`) → `/simplify` → `/code-review`
 (+ `sikkerhedsgennemgang` ved adgang, sessioner, uploads og API).
 - Små punkter må samles på husets *samling*-gren. Punkter fra listen i trin 3 får egen gren.
-- `ferm-hest` åbner kladde-PR'en (`gh-hest pr create`) med skærmbillederne i PR-teksten.
+- PR'en åbnes fra laptoppen som i `hest-agent` trin 4, med skærmbillederne i PR-teksten.
+  Forfatteren er den, der åbner den — og dermed den, der merger app-kode (trin 5).
 - **Tjek igen på den færdige diff.** Rører PR'en noget fra listen i trin 3, som ikke var
-  forventet, skrives det øverst i PR-teksten, og kun Jakob eller Mads må merge.
+  forventet (`.github`, SQL, Prisma-skema, Docker), skrives det øverst i PR-teksten, og kun
+  Jakob eller Mads må merge (CODEOWNERS).
 - **Går den i stå** (agent over 2 timer, CI rød to gange): stop, kort i `venter_paa_dig`:
   «⚠️ S-… stoppet: <grund>. Kræver dig.» Ingen automatiske genforsøg.
-> ⚠️ ÅBENT (Jakob): `hest-agent` siger i dag, at agenter aldrig åbner PR'er. Løkken kræver, at
-> `ferm-hest` må oprette dem — ikke merge.
 
-## ⏸ 5 · Merge — den faste godkendelse
-Når CI er grøn, sættes kortet i **`venter_paa_dig`** med noten «merge?» og PR-linket — IKKE i
-`klar_til_merge`: på hestetavlen betyder den tilstand «grøn — merge uden at spørge», og det er
-præcis det, løkkens PR'er ikke må. Godkenderen læser PR'en (resumé, før/efter, CI, hjælp) og
-- **merger selv** på GitHub — det kan gøres fra telefonen — eller
-- skriver **ret: …** → tilbage til trin 4.
+## ⏸ 5 · Merge — det faste stop
+PR'en merges på **grønne krævede tjek** (CI og sikkerhed; i `project` også «Browserprøver») og
+med `Set i browser:` i teksten. Hvem der trykker:
 
-Efter merge → kortet i `merget`. En samling-PR godkendes samlet; kortet lister punkterne på den.
+| PR'en rører | Merges af | Kort i «Til godkendelse» |
+|---|---|---|
+| kun app-kode og prøver (`project`, `area51`) | **forfatteren selv**, når den er grøn | nej — den ses i DevHubs «Forskel mellem miljøer» |
+| `.github`, SQL, Prisma-skema eller Docker-filer | Jakob eller Mads (CODEOWNERS) | ja |
+| `devhub` (merge = prod, indtil staging-først) | Jakob | ja |
+
+Hestetavlen: en PR, forfatteren selv merger, går direkte fra `venter_paa_ci` til `merget`. En PR,
+der venter på Jakob/Mads, sættes i **`venter_paa_dig`** med noten «merge?» og kortets link — IKKE
+`klar_til_merge`, som betyder «grøn — merge uden at spørge». Godkenderen merger eller skriver
+**ret: …** → tilbage til trin 4. En samling-PR godkendes samlet; kortet lister punkterne som rækker.
+Jakobs admin-bypass er til nødsituationer, ikke en genvej for løkken.
 > ⚠️ ÅBENT (Jakob):
-> - Merge-løkken (`hestevagt-merge.sh`, på Jakobs laptop) skal springe løkkens PR'er over.
->   Hvordan kendes de — en label, `ferm-hest` som forfatter, eller kortets tilstand?
-> - `main` kræver i dag 0 godkendelser (code owners kun på skema, workflows og SQL). Skal «et
->   menneske merger altid» håndhæves af GitHub (1 krævet godkendelse) eller af reglen alene?
-> - Må R merge sit eget punkt, når R også bad om det (fx Franco på sine egne S-punkter), eller
->   skal en anden godkende?
+> - Krævede statuschecks på `main` (planens trin 1: `project` CI — PROJECT, Gitleaks, Semgrep;
+>   `area51` CI — area51 + de to; `devhub` CI — APP, CI — compose) er ikke sat endnu. Indtil da er
+>   «grøn» forfatterens eget tjek — løkken merger aldrig på en rød eller manglende kørsel.
+> - Merge-løkkens filter på forfatter (Jakobs laptop-script) — er det lavet?
 
 ## 6 · Udgivelse
-Som i dag: prod i slottene via `udgiv.yml`, op til nyeste PR med `prod-ja` fra Jakob eller
-Mads. DevHub har ingen slots: merge = prod.
+- **project:** kun manuelt — Jakob eller Mads kører «Deploy project» med environment production og
+  fuld SHA (`scripts/dispatch-sha.mjs`). `udgiv.yml`s faste slots fjernes.
+- **area51:** beholder slottene via `udgiv.yml`, op til nyeste PR med `prod-ja` fra Jakob eller Mads.
+- **devhub:** merge = prod, indtil den er flyttet til staging-først; derefter som `project`.
 
 ## 7 · Luk og forfra
 Når health svarer den nye sha: S-punktet → `shipped`, afsenderen får et svar i klart sprog, og
@@ -124,5 +136,5 @@ feedbacken lukkes. Kortet → `i_prod` med `prodDato` (`upsert_horse_cards` afvi
 uden). Derefter forfra fra trin 1.
 
 ## Senere — ikke nu
-Teams-beskeder · preview-sider (`dev-deploy`, ingen vellykket kørsel siden august — skærmbilleder
-i stedet) · timevagten på hesten (R-170) · et «hvem»-felt på hestetavlens kort.
+Teams-beskeder · preview-sider pr. PR (Jakobs plan trin 5, «senere» — skærmbilleder i stedet) ·
+timevagten på hesten (R-170) · et «hvem»-felt på hestetavlens kort.
