@@ -35,7 +35,8 @@ on:
       - 'scripts/test-deploy-oprydning.sh'
       # S-1633 «Udgivelse uden laptop: fælles workflow «udgiv-app.yml» i
       # AI-tools med godkendelse via etiket»: workflowet, logikken og prøven.
-      - '.github/workflows/udgiv-app.yml'
+      - '.github/workflows/udgiv-vaelg.yml'
+      - '.github/workflows/udgiv-efter.yml'
       - 'scripts/udgiv/**'
       - 'scripts/test-udgiv-app.sh'
 

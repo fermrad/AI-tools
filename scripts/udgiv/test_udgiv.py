@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # =====================================================================
-# Prøve af scripts/udgiv/udgiv.py — logikken bag udgiv-app.yml (S-1633
+# Prøve af scripts/udgiv/udgiv.py — logikken bag udgiv-vaelg.yml og udgiv-efter.yml (S-1633
 # «Udgivelse uden laptop: fælles workflow «udgiv-app.yml» i AI-tools med
 # godkendelse via etiket»).
 #

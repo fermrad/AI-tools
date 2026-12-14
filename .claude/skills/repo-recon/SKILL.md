@@ -181,7 +181,7 @@ what they do:
 7. **Merge and release are two different gates.** Merged ≠ in prod (step 3b).
    Prod releases run in fixed slots, not on merge, and `project` and
    `teknisk-vand` need an explicit human approval for prod. The approval moves
-   from the laptop to a scheduled `udgiv-app.yml` workflow, approved with the
+   from the laptop to scheduled `udgiv-vaelg.yml`/`udgiv-efter.yml` workflows, approved with the
    `prod-ja` label from Jakob or Mads (S-1633, AI-tools #93 — check whether it is
    merged before relying on it). Prod **data** (seed/SQL that changes real rows)
    always needs the owner's explicit yes, per file. `devhub` is the exception:

@@ -990,7 +990,7 @@ jobs:
       - name: Cache byggecache-mounts
         id: cache_mounts
         if: env.IMAGE_EXISTS != 'true' && inputs.cache_mounts != '' && inputs.environment != 'production'
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/ferm-cache-mounts
           # Pr. app OG MILJØ, som `scope` ved cache-to/cache-from — se
@@ -1146,7 +1146,7 @@ jobs:
 
       - name: Connect to Tailscale
         if: inputs.tailscale == 'always' || (inputs.tailscale == 'dev-only' && inputs.environment == 'dev')
-        uses: tailscale/github-action@780049a30b6ff5c378a9e7b389d15ece7a204888 # v4.1.3
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
         with:
           authkey: ${{ secrets.TAILSCALE_CI_AUTH_KEY }}
 

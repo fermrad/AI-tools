@@ -1,0 +1,91 @@
+# Planlagt udgivelse til prod uden laptop, fase EFTER — kaldes fra hver apps
+# egen `.github/workflows/udgiv.yml` efter deploy-jobbet via
+# `uses: fermrad/AI-tools/.github/workflows/udgiv-efter.yml@<sha>`.
+#
+# Reglerne, låsen og hele forløbet står i hovedet af søsterfilen
+# `udgiv-vaelg.yml`. Hvorfor faserne bor i hver sin fil: GitHub prøver ved
+# opstart, at kalderjobbet giver de rettigheder, HVERT job i den kaldte fil
+# beder om — også et, `if:` springer over. Én fil med begge faser gav
+# `startup_failure` ved hver planlagt kørsel 19.–30.11-2026.
+#
+#   efter → health skal svare den udgivne sha; ellers: stoppede kørslen før
+#           boksen blev rørt, et nyt forsøg (højst 3), ellers rødliste.
+#
+# TILLADELSER (kalderjobbet giver præcis disse):
+#   actions: read    — jobs og trin i denne kørsel
+#   statuses: write  — skrive `udgiv/forsoeg` og `udgiv/roed`
+
+name: Udgiv app — efter
+
+on:
+  workflow_call:
+    inputs:
+      app:
+        description: 'Appens navn i loggen (project, area51)'
+        type: string
+        required: true
+      url:
+        description: 'Prod-URL; health læses på <url>/api/health'
+        type: string
+        required: true
+      runs_on:
+        description: 'JSON-liste med runner-etiketter'
+        type: string
+        default: '["self-hosted", "fermhest"]'
+      sha:
+        type: string
+        default: ''
+      prod_foer:
+        type: string
+        default: ''
+      slot:
+        type: string
+        default: ''
+      deploy_resultat:
+        description: 'needs.<deploy>.result'
+        type: string
+        default: ''
+
+jobs:
+  efter:
+    name: Efter deployet
+    runs-on: ${{ fromJSON(inputs.runs_on) }}
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      statuses: write
+    steps:
+      - name: Kend AI-tools' egen sha
+        env:
+          WF_REPO: ${{ job.workflow_repository }}
+          WF_SHA: ${{ job.workflow_sha }}
+        run: |
+          if [ "${WF_REPO,,}" != fermrad/ai-tools ] || ! printf '%s' "$WF_SHA" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error title=Ukendt workflow-sha::job.workflow_repository='$WF_REPO' job.workflow_sha='$WF_SHA'"
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .udgiv-ai-tools
+          sparse-checkout: scripts/udgiv
+          persist-credentials: false
+      - name: Health, nyt forsøg eller rødliste
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          KLON: .
+          APP: ${{ inputs.app }}
+          URL: ${{ inputs.url }}
+          SHA: ${{ inputs.sha }}
+          PROD_FOER: ${{ inputs.prod_foer }}
+          SLOT: ${{ inputs.slot }}
+          DEPLOY_RESULTAT: ${{ inputs.deploy_resultat }}
+          DEPLOY_JOB_MOENSTER: '(^|/ )deploy$'
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          if ! printf '%s' "$SHA" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error title=Ingen sha::fase efter kræver den sha, vaelg valgte"; exit 1
+          fi
+          python3 -I .udgiv-ai-tools/scripts/udgiv/udgiv.py efter
