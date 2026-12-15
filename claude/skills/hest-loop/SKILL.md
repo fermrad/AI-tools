@@ -28,6 +28,8 @@ løkker bygger den samme feedback.
 - Mål hesten som i `hest-agent`. Ingen plads → trin 1–3 kører, intet bygges.
 - Højst **2 kort venter på Jakob** i «Til godkendelse» (ét for UI og andet, ét for adgang/sikkerhed).
   Samme sag = ét kort. Er loftet nået, lægges nyt arbejde som række på et af de to kort.
+- **Et kort kun for en PR, Jakob eller Mads skal merge** (trin 5). Ingen automatiske kort og
+  ingen pladsholdere for udkast eller PR'er, forfatteren selv merger (Franco 14-12-2026, devhub#162).
 
 ## 1 · Saml
 Ny feedback fra alle apps (`list_feedback` med `stage: "ny"`) og sager, hvor afsenderen har svaret
@@ -105,7 +107,16 @@ recon → byg + `/run` → test i browser med skærmbilleder før/efter ved 1440
 
 ## ⏸ 5 · Merge — det faste stop
 PR'en merges på **grønne krævede tjek** (CI og sikkerhed; i `project` også «Browserprøver») og
-med `Set i browser:` i teksten. Hvem der trykker:
+med `Set i browser:` i teksten. Grønt gælder **PR'ens nyeste commit** — en ny commit eller en
+merge af `main` ind i grenen kræver nye kørsler.
+- **Browserprøver kører ikke af sig selv på en gren** (kun ved push til `main`). Start den:
+  `gh workflow run browserproever.yml -R fermrad/project --ref <gren>`. Fermhest kører ét job ad
+  gangen, så regn med op til en time i kø (07-12 brød en samling printet, set først efter merge).
+- **En PR, som en anden end forfatteren har pushet til** (fx en Dependabot-PR med en rettelse
+  oveni), kræver en godkendelse fra en, der ikke har pushet til den — så kan forfatteren ikke merge
+  den selv; bed Jakob eller Mads om en review.
+
+Hvem der trykker:
 
 | PR'en rører | Merges af | Kort i «Til godkendelse» |
 |---|---|---|
@@ -118,15 +129,21 @@ der venter på Jakob/Mads, sættes i **`venter_paa_dig`** med noten «merge?» o
 `klar_til_merge`, som betyder «grøn — merge uden at spørge». Godkenderen merger eller skriver
 **ret: …** → tilbage til trin 4. En samling-PR godkendes samlet; kortet lister punkterne som rækker.
 Jakobs admin-bypass er til nødsituationer, ikke en genvej for løkken.
+- **«Godkend» på kortet merger kun, når `GODKEND_GITHUB_SKRIV` er slået til** på DevHub prod.
+  Står der «(prøvekørsel: intet er sket på GitHub)» i kortets kommentar, er intet merget — tjek
+  altid med `gh pr view <nr>`, og er PR'en stadig åben, så sig det til godkenderen (10-12: devhub#152
+  blev «godkendt» som prøvekørsel og stod åben).
 > ⚠️ ÅBENT (Jakob):
 > - Krævede statuschecks på `main` (planens trin 1: `project` CI — PROJECT, Gitleaks, Semgrep;
->   `area51` CI — area51 + de to; `devhub` CI — APP, CI — compose) er ikke sat endnu. Indtil da er
+>   `area51` CI — area51 + de to; `devhub` CI — APP, CI — compose) er ikke sat endnu (tjekket
+>   15-12-2026: rulesettene kræver 0 godkendelser og ingen tjek). Indtil da er
 >   «grøn» forfatterens eget tjek — løkken merger aldrig på en rød eller manglende kørsel.
 > - Merge-løkkens filter på forfatter (Jakobs laptop-script) — er det lavet?
 
 ## 6 · Udgivelse
 - **project:** kun manuelt — Jakob eller Mads kører «Deploy project» med environment production og
-  fuld SHA (`scripts/dispatch-sha.mjs`). `udgiv.yml`s faste slots fjernes.
+  fuld SHA (`scripts/dispatch-sha.mjs`). `udgiv.yml`s faste slots står der stadig, men i tørløb
+  (`toerloeb: true`, tjekket 15-12-2026) — de udgiver intet; planen er at fjerne dem.
 - **area51:** beholder slottene via `udgiv.yml`, op til nyeste PR med `prod-ja` fra Jakob eller Mads.
 - **devhub:** merge = prod, indtil den er flyttet til staging-først; derefter som `project`.
 
